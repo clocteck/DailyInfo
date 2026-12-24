@@ -1,0 +1,29 @@
+{
+  "default": "dg",
+  "cities": [
+    { "key": "dg",   "name": "东莞" },
+    { "key": "bj",   "name": "北京" },
+    { "key": "sh",   "name": "上海" },
+    { "key": "gz",   "name": "广州" },
+    { "key": "sz",   "name": "深圳" },
+    { "key": "cq",   "name": "重庆" },
+    { "key": "tj",   "name": "天津" },
+    { "key": "hz",   "name": "杭州" },
+    { "key": "nj",   "name": "南京" },
+    { "key": "suz",  "name": "苏州" },
+    { "key": "nb",   "name": "宁波" },
+    { "key": "wz",   "name": "温州" },
+    { "key": "hhht", "name": "呼和浩特" },
+    { "key": "gd",   "name": "广东" },
+    { "key": "cd",   "name": "四川" },
+    { "key": "js",   "name": "江苏" },
+    { "key": "zj",   "name": "浙江" },
+    { "key": "sd",   "name": "山东" },
+    { "key": "hb",   "name": "湖北" },
+    { "key": "hn",   "name": "湖南" },
+    { "key": "fj",   "name": "福建" },
+    { "key": "ln",   "name": "辽宁" },
+    { "key": "yn",   "name": "云南" },
+    { "key": "heb",  "name": "河北" }
+  ]
+}
