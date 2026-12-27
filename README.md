@@ -1,7 +1,7 @@
 # DailyInfo · 每日信息
 
 面向 [HoloCubic](https://www.holocubic.com/api.html)（ESP32-S3）的 320×240 每日信息看板，基于 Lua + LVGL 8.3 的 Canvas 逐帧绘制。一屏呈现时间、日期与农历、天气实况与三日预报、待办提醒、三周月历与本地新闻 TOP10。
-
+![alt text](image.png)
 ## 特性
 
 - **三视图**：首页看板 / 提醒清单 / 新闻榜单，按键或六轴倾斜切换
