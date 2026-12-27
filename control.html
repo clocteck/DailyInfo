@@ -121,8 +121,10 @@
       左键 / 左倾 → 提醒页（再触发一次回首页）· 右键 / 右倾 → 新闻页（再触发一次回首页）<br>
       上键 / 前倾 → 月历向未来推 21 天 · 下键 / 后倾 → 月历向过去退 21 天<br>
       首页长按左右键 → 三周窗口 ±7 天细调 · HOME 键退出应用<br>
-      提醒页上、下键只读滚动 · 新闻页上、下键滚动榜单 · 待办新增/勾选/删除只在管理页
+      提醒页上、下键只读滚动 · 新闻页上、下键滚动榜单 · 待办新增/勾选/删除只在管理页<br>
+      手柄十字键与机身按键等价 · A / B / START 回首页 · L / R 细调 ±7 天 · SELECT / HOME 退出
     </div>
+    <div class="hint" id="padHint">—</div>
   </div>
 
 </div>
@@ -159,7 +161,14 @@ function applyState(d){
   todosCache=normalizeTodos(d.todos);
   $('#devtime').value=d.clock||'—';
   $('#ntp').textContent=d.ntp?'NTP 已启用':'NTP 未启用';
-  renderEnv(d);renderNews(d);renderTodos();
+  renderEnv(d);renderNews(d);renderTodos();renderPad(d);
+}
+function renderPad(d){
+  const p=d.pad||{},names={on:'事件订阅',poll:'轮询',none:'未接入'};
+  const m=names[p.mode]||p.mode||'—';
+  $('#padHint').textContent=p.connected
+    ? ('手柄已连接 · '+m+' · 位图 '+p.buttons+' · 最近按下 '+p.pressed)
+    : ('手柄未连接 · '+m+'（需安装并启用官方手柄服务）');
 }
 function renderEnv(d){
   const e=d.env||{},w=e.weather||{};

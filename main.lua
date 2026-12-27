@@ -3,7 +3,7 @@
 -- 移植自网页版 index.html：天气 / 提醒待办 / 东莞新闻top10 / 农历月历
 -- 天气数据源：官方 weather 应用的 CubicServer 代理（和风天气）
 
-local APP = { VERSION = "2.1.4" }
+local APP = { VERSION = "2.2.0" }
 local SCREEN_W, SCREEN_H = 320, 240
 local TICK_MS = 60
 local APP_DIR = assert(app.current().entry:match("^(.*)/[^/]+$"), "Invalid app entry")
@@ -730,28 +730,33 @@ local function shiftCalendar(days)
   anchorY, anchorM, anchorD = clock.dateAdd(anchorY, anchorM, anchorD, days)
   draw()
 end
+-- 上 / 下动作抽成函数，机身按键与 HID Pad 手柄共用，保证两者完全等价
+local function onUp()
+  if view == VIEW_REM then
+    scrollRem(-1)                  -- 只读浏览：不勾选、不新增
+  elseif view == VIEW_NEWS then
+    newsScroll = clamp(newsScroll-1, 0, math.max(0, #NEWS-NEWS_VISIBLE)); draw()
+  else
+    shiftCalendar(21)              -- 首页：月历向未来推 21 天
+  end
+end
+local function onDown()
+  if view == VIEW_REM then
+    scrollRem(1)
+  elseif view == VIEW_NEWS then
+    newsScroll = clamp(newsScroll+1, 0, math.max(0, #NEWS-NEWS_VISIBLE)); draw()
+  else
+    shiftCalendar(-21)             -- 首页：月历向过去退 21 天
+  end
+end
 
 if key and key.on then
   key.on(function(code, evt)
     if evt == key.SHORT then
       if code == key.LEFT then activateLeft()
       elseif code == key.RIGHT then activateRight()
-      elseif code == key.UP then
-        if view == VIEW_REM then
-          scrollRem(-1)                  -- 只读浏览：不勾选、不新增
-        elseif view == VIEW_NEWS then
-          newsScroll = clamp(newsScroll-1, 0, math.max(0, #NEWS-NEWS_VISIBLE)); draw()
-        else
-          shiftCalendar(21)              -- 首页：月历向未来推 21 天
-        end
-      elseif code == key.DOWN then
-        if view == VIEW_REM then
-          scrollRem(1)
-        elseif view == VIEW_NEWS then
-          newsScroll = clamp(newsScroll+1, 0, math.max(0, #NEWS-NEWS_VISIBLE)); draw()
-        else
-          shiftCalendar(-21)             -- 首页：月历向过去退 21 天
-        end
+      elseif code == key.UP then onUp()
+      elseif code == key.DOWN then onDown()
       elseif code == key.HOME then
         exitApp()
       end
@@ -823,6 +828,73 @@ if app and app.on then
   end)
 end
 
+-- ---------- HID Pad 手柄（官方 ble-main 标准映射） ----------
+-- 手柄服务 hidpad 把 16 个标准按键发布成位图：UP/DOWN/LEFT/RIGHT=1/2/4/8，
+-- A/B/X/Y=16/32/64/128，L/R/LS/RS=256/512/1024/2048，
+-- SELECT/START/SHARE/HOME=4096/8192/16384/32768。
+-- 优先用官方 controller.on("ble-main", fn) 订阅事件（event.pressed 已是按下边沿）；
+-- 老固件没有 controller.on 时退回 controller.state() 在主 tick 里轮询，
+-- 与官方 CyberAquarium / StrivingCat 的做法一致。
+-- 位判断只用算术，不依赖 Lua 5.3 位运算符。
+local PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT = 1, 2, 4, 8
+local PAD_A, PAD_B, PAD_L, PAD_R = 16, 32, 256, 512
+local PAD_SELECT, PAD_START, PAD_HOME = 4096, 8192, 32768
+local padMode, padPrev = "none", nil
+local padSubscribed = false
+local padState = { connected = false, buttons = 0, pressed = 0, mode = "none" }
+local function padBit(v, b) return math.floor(v / b) % 2 == 1 end
+local function padEdge(cur, prev)
+  local out, b = 0, 1
+  while b <= 32768 do
+    if padBit(cur, b) and not padBit(prev, b) then out = out + b end
+    b = b * 2
+  end
+  return out
+end
+-- 手柄与机身按键 / 倾斜共用同一组动作，且从不修改待办（只读约定）
+local function padAction(pressed)
+  if pressed == 0 then return end
+  if padBit(pressed, PAD_SELECT) or padBit(pressed, PAD_HOME) then exitApp(); return end
+  if padBit(pressed, PAD_LEFT) then activateLeft()
+  elseif padBit(pressed, PAD_RIGHT) then activateRight()
+  elseif padBit(pressed, PAD_A) or padBit(pressed, PAD_B) or padBit(pressed, PAD_START) then
+    if view ~= VIEW_HOME then showView(VIEW_HOME) end
+  elseif padBit(pressed, PAD_UP) then onUp()
+  elseif padBit(pressed, PAD_DOWN) then onDown()
+  elseif padBit(pressed, PAD_L) and view == VIEW_HOME then shiftCalendar(-7)
+  elseif padBit(pressed, PAD_R) and view == VIEW_HOME then shiftCalendar(7)
+  end
+end
+local function padHandle(connected, buttons, pressed)
+  padState.connected = connected and true or false
+  padState.buttons, padState.pressed = buttons, pressed
+  if padState.connected and pressed ~= 0 then padAction(pressed) end
+end
+if controller and controller.on then
+  local ok = pcall(controller.on, "ble-main", function(_, ev)
+    if type(ev) ~= "table" then return end
+    local conn = ev.connected
+    if conn == nil then conn = true end
+    padHandle(conn, math.floor(tonumber(ev.buttons) or 0), math.floor(tonumber(ev.pressed) or 0))
+  end)
+  if ok then padMode, padSubscribed = "on", true end
+end
+if padMode == "none" and controller and controller.state then padMode = "poll" end
+padState.mode = padMode
+local function padPoll()
+  local ok, st = pcall(controller.state, "ble-main")
+  if not ok or type(st) ~= "table" or st.connected == false then
+    padPrev = nil; padState.connected = false; return
+  end
+  local cur = math.floor(tonumber(st.buttons) or 0)
+  if padPrev == nil then          -- 忽略启动 / 重连时已按住的键
+    padPrev = cur; padHandle(true, cur, 0); return
+  end
+  local e = (st.pressed ~= nil) and math.floor(tonumber(st.pressed) or 0) or padEdge(cur, padPrev)
+  padPrev = cur
+  padHandle(true, cur, e)
+end
+
 -- ---------- 启动 / 生命周期 ----------
 local function updateClock()
   local t = clock.nowTable()
@@ -863,6 +935,7 @@ if ctlOk and type(ctl) == "table" and ctl.start then
   ctl.get_clock  = function() return clock.nowTable() end
   ctl.get_ntp    = function() return clock.ntpEnabled() end
   ctl.get_news_updated = function() return NEWS_UPDATED end
+  ctl.get_pad = function() return padState end   -- 管理页显示手柄连接 / 位图状态
   -- 新闻城市配置：官方网页 window.channelInfo.channelKey（见 cities.json）。
   -- 2.0.0 起设备端每 12 小时自行刷新，配置城市即目标频道，无需 PC 重抓数据。
   ctl.get_news = function()
@@ -926,6 +999,11 @@ local function cleanup()
   end
   if key and key.off then pcall(key.off) end
   if app and app.on then pcall(app.on, "imu", nil) end   -- 退出前解绑 IMU 事件
+  if padSubscribed and controller and controller.on then
+    pcall(controller.on, "ble-main", nil)               -- 退出前解绑手柄事件
+  end
+  padSubscribed = false
+  padMode = "none"
   if weather and weather.stop then pcall(weather.stop) end
   if news and news.stop then pcall(news.stop) end
   if webUI and webUI.stop then pcall(webUI.stop); webUI = nil end
@@ -940,6 +1018,7 @@ local function tick()
     local ok, ex = pcall(app.exiting)
     if ok and ex then cleanup(); if app.exit then pcall(app.exit) end; return end
   end
+  if padMode == "poll" then padPoll() end   -- 无 controller.on 时轮询手柄状态
   updateClock()
   weather.tick()
   news.tick()   -- 内部按 12 小时周期判断，绝大多数 tick 直接返回

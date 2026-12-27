@@ -83,6 +83,7 @@ local function state()
                 clock = string.format("%04d-%02d-%02d %02d:%02d",
                   c.year or 2026, c.month or 1, c.day or 1, c.hour or 0, c.min or 0),
                 ntp = M.get_ntp and M.get_ntp() or false,
+                pad = M.get_pad and M.get_pad() or {},
                 news_updated = M.get_news_updated and M.get_news_updated() or "",
                 news = {
                   city = n.city or "", city_name = n.city_name or "",

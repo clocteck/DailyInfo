@@ -10,7 +10,7 @@
 
 ## 特性
 
-- **三個視圖**：首頁看板 / 提醒清單 / 新聞榜單，按鍵或六軸傾斜切換
+- **三個視圖**：首頁看板 / 提醒清單 / 新聞榜單，按鍵、手把或六軸傾斜切換
 - **天氣**：和風天氣（QWeather）實況 + 三日預報，內建 7 種卡通天氣圖示
 - **三週月曆**：上一週 / 本週 / 下一週共 21 天，每格公曆日 + 農曆；整窗 ±21 天平移，長按細調 ±7 天
 - **新聞**：騰訊地方頻道 TOP10，設備端每 12 小時自動更新，城市可設定、首頁每 3 秒輪播一則，離線有備援資料
@@ -42,7 +42,7 @@
 
 > 更新時請**整體覆蓋 `app/`**：`main.lua`、`web.lua`、`control.html` 與 `font/*.bin` 經常連動改動，只拷單一檔案容易出現設備邏輯與管理頁提示不一致。
 
-**韌體需求**：Lua + LVGL Canvas（`lv_canvas_create` / `lv_font_load`）、`http.cubicserver.get`（天氣代理）、通用 `http.get`（新聞更新）、`app.on("imu", ...)`（傾斜手勢）。後兩者缺失時自動降級：新聞改用 `news_data.lua` 內嵌資料，傾斜退化為純按鍵操作，其餘功能不受影響。所有韌體能力呼叫都做了偵測與 `pcall` 保護，缺失 API 不會導致啟動崩潰。
+**韌體需求**：Lua + LVGL Canvas（`lv_canvas_create` / `lv_font_load`）、`http.cubicserver.get`（天氣代理）、通用 `http.get`（新聞更新）、`app.on("imu", ...)`（傾斜手勢）、`controller`（HID Pad 手把）。這些能力缺失時逐級降級：新聞改用 `news_data.lua` 內嵌資料，傾斜退化為純按鍵，手把無 `controller.on` 時退回 `controller.state()` 輪詢、完全沒有 `controller` 時手把不可用；其餘功能不受影響。所有韌體能力呼叫都做了偵測與 `pcall` 保護，缺失 API 不會導致啟動崩潰。
 
 ## 使用
 
@@ -58,6 +58,20 @@
 | HOME 鍵 | 離開應用 |
 
 按鍵與傾斜共用同一組動作函式，效果完全等價；從提醒頁右傾直接到新聞頁，反之亦然。平移由 `clock.dateAdd()` 處理，跨月跨年自動進位；視窗移開後今日可能不在目前三週內，屬預期行為。
+
+### HID Pad 手把
+
+安裝並啟用官方「手把服務」（hidpad）後，藍牙手把透過 `controller` 的 `ble-main` 標準映射接入，與機身按鍵、傾斜手勢共用同一組動作函式：
+
+| 手把按鍵 | 動作 |
+|---|---|
+| 十字鍵 左 / 右 | 提醒頁 / 新聞頁（同方向再觸發一次回首頁） |
+| 十字鍵 上 / 下 | 首頁月曆 ±21 天；提醒頁 / 新聞頁捲動 |
+| A / B / START | 回首頁 |
+| L / R | 首頁月曆 ±7 天細調 |
+| SELECT / HOME | 離開應用 |
+
+韌體支援 `controller.on("ble-main", fn)` 時走事件訂閱（`event.pressed` 即按下邊沿）；舊韌體自動退回 `controller.state()` 由主計時器輪詢，並忽略啟動或重連時已按住的鍵。手把**不修改待辦資料**，與設備端唯讀約定一致。管理頁「設備操作」卡會回顯手把連線狀態、目前位元遮罩與最近按下位，便於核對按鍵映射。
 
 ### 三個視圖
 
@@ -172,6 +186,7 @@ python gen_font.py
 | 新聞 | `http.get(url[, options][, cb])`（通用 HTTPS GET） |
 | 按鍵 | `key.on(fn)`，`fn(code, evt)`，事件 `SHORT` / `LONG_START`，離開前 `key.off()` |
 | 傾斜 | `app.on("imu", fn)` / `app.on("imu", nil)`，同名事件重複註冊會取代舊回呼 |
+| 手把 | `controller.on("ble-main", fn)`（事件給出 `buttons` / `pressed` / `released`）、`controller.state("ble-main")`（輪詢備援），離開前 `controller.on("ble-main", nil)` |
 | 計時器 | 僅主 `tmr.create():alarm(1000, ALARM_AUTO, cb)` 整幀更新，離開時 `stop` + `unregister` |
 | 持久化 | `file.getcontents` / `file.putcontents`、`sjson.encode` / `sjson.decode` |
 | WebUI | `httpd.start({webroot, auto_index, max_handlers})` / `httpd.dynamic` / `httpd.unregister` / `httpd.stop` |

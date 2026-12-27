@@ -10,7 +10,7 @@ A 320×240 daily dashboard for [HoloCubic](https://www.holocubic.com/api.html) (
 
 ## Features
 
-- **Three views**: home dashboard / reminder list / news ranking, switched by buttons or 6-axis tilt
+- **Three views**: home dashboard / reminder list / news ranking, switched by buttons, controller or 6-axis tilt
 - **Weather**: QWeather current conditions + 3-day forecast, with 7 built-in cartoon weather icons
 - **3-week calendar**: last week / this week / next week, 21 days; each cell shows the Gregorian day and the lunar date; shift the whole window by ±21 days, or fine-tune by ±7 days with a long press
 - **News**: Tencent local channel TOP10, auto-refreshed on the device every 12 hours, configurable city, one headline rotating every 3 seconds on the home screen, with offline fallback data
@@ -42,7 +42,7 @@ The device scans `app.info` to recognize the app (shown as「每日简报」in t
 
 > When updating, **replace the whole `app/` directory**: `main.lua`, `web.lua`, `control.html` and `font/*.bin` often change together. Copying only a single file can leave device logic and the management page out of sync.
 
-**Firmware requirements**: Lua + LVGL Canvas (`lv_canvas_create` / `lv_font_load`), `http.cubicserver.get` (weather proxy), the generic `http.get` (news refresh) and `app.on("imu", ...)` (tilt gestures). If the last two are missing, the app degrades gracefully: news uses the embedded `news_data.lua` data and tilt falls back to buttons only; everything else keeps working. All firmware capability calls are probed and wrapped in `pcall`, so a missing API never crashes startup.
+**Firmware requirements**: Lua + LVGL Canvas (`lv_canvas_create` / `lv_font_load`), `http.cubicserver.get` (weather proxy), the generic `http.get` (news refresh), `app.on("imu", ...)` (tilt gestures) and `controller` (HID Pad). These capabilities degrade independently: news falls back to the embedded `news_data.lua`, tilt falls back to buttons, and the pad falls back to polling `controller.state()` when `controller.on` is absent (or is unavailable entirely without `controller`). All other features are unaffected. All firmware capability calls are probed and wrapped in `pcall`, so a missing API never crashes startup.
 
 ## Usage
 
@@ -58,6 +58,20 @@ The device scans `app.info` to recognize the app (shown as「每日简报」in t
 | HOME button | Exit the app |
 
 Buttons and tilt share the same action functions and are fully equivalent; tilting right from Reminders goes straight to News and vice versa. Shifting uses `clock.dateAdd()` with automatic month/year rollover. Once the window moves away, today may no longer be inside the current three weeks — this is expected.
+
+### HID Pad controller
+
+With the official "Controller Service" (hidpad) installed and enabled, a Bluetooth pad connects through the standard `ble-main` mapping of `controller` and shares the same action functions as the device buttons and tilt gestures:
+
+| Pad button | Action |
+|---|---|
+| D-pad left / right | Reminders / News (same direction again returns Home) |
+| D-pad up / down | Calendar ±21 days on Home; scroll in Reminders / News |
+| A / B / START | Back to Home |
+| L / R | Calendar ±7 days fine-tune on Home |
+| SELECT / HOME | Exit the app |
+
+When `controller.on("ble-main", fn)` is available the app subscribes to events (`event.pressed` is already the press edge); older firmware falls back to polling `controller.state()` from the main timer and ignores buttons already held at startup or reconnect. The pad **never modifies todo data**, consistent with the read-only device policy. The "Controls" card on the management page shows connection status, the current button bitmap and the most recent press, which makes it easy to verify the mapping.
 
 ### Three views
 
@@ -172,6 +186,7 @@ python gen_font.py
 | News | `http.get(url[, options][, cb])` (generic HTTPS GET) |
 | Buttons | `key.on(fn)`, `fn(code, evt)`, events `SHORT` / `LONG_START`, `key.off()` before exit |
 | Tilt | `app.on("imu", fn)` / `app.on("imu", nil)`; registering the same event again replaces the old callback |
+| Controller | `controller.on("ble-main", fn)` (event carries `buttons` / `pressed` / `released`), `controller.state("ble-main")` (poll fallback), `controller.on("ble-main", nil)` before exit |
 | Timer | A single `tmr.create():alarm(1000, ALARM_AUTO, cb)` for full-frame refresh, `stop` + `unregister` on exit |
 | Persistence | `file.getcontents` / `file.putcontents`, `sjson.encode` / `sjson.decode` |
 | WebUI | `httpd.start({webroot, auto_index, max_handlers})` / `httpd.dynamic` / `httpd.unregister` / `httpd.stop` |
