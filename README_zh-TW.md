@@ -1,10 +1,10 @@
-# DailyInfo · 每日資訊
+# DailyInfo · 每日簡報
 
 [简体中文](README.md) | [繁體中文](README_zh-TW.md) | [English](README_en.md) | [日本語](README_ja.md)
 
 > 本頁由[簡體中文主文件](README.md)翻譯維護。
 
-面向 [HoloCubic](https://www.holocubic.com/api.html)（ESP32-S3）的 320×240 每日資訊看板，基於 Lua + LVGL 8.3 的 Canvas 逐幀繪製。一屏呈現時間、日期與農曆、天氣實況與三日預報、待辦提醒、三週月曆與本地新聞 TOP10。
+面向 [HoloCubic](https://www.holocubic.com/api.html)（ESP32-S3）的 320×240 每日簡報看板，基於 Lua + LVGL 8.3 的 Canvas 逐幀繪製。一屏呈現時間、日期與農曆、天氣實況與三日預報、待辦提醒、三週月曆與本地新聞 TOP10。
 
 ![DailyInfo 介面預覽](image.png)
 
