@@ -19,12 +19,12 @@
 
 ## インストール
 
-`app/` ディレクトリ全体をデバイスの SD カード `/sd/apps/DailyInfo/` に、構造を保ったままコピーします。
+`package/` ディレクトリ全体をデバイスの SD カード `/sd/apps/DailyInfo/` に、構造を保ったままコピーします。
 
 ```
 /sd/apps/DailyInfo/
 ├── app.info              アプリのメタデータ（多言語名 / アイコン / バージョン）
-├── main.png              アプリアイコン（64×64）
+├── main.png              アプリアイコン（128×128）
 ├── main.lua              メインプログラム：描画・入力・ライフサイクル
 ├── font/                 5 段階の中文サブセットフォント 8/10/12/16/28 + chars.txt
 ├── lunar.lua             旧暦計算（1900–2100、グレゴリオ暦 / 旧暦の祝日を含む）
@@ -40,7 +40,7 @@
 
 デバイスは `app.info` をスキャンしてアプリを認識します（アプリ一覧での表示名は中国語で「每日简报」）。
 
-> 更新時は **`app/` 全体を上書きしてください**。`main.lua`、`web.lua`、`control.html`、`font/*.bin` は連動して変更されることが多く、単一ファイルだけをコピーすると「デバイスのロジックは新しいのに管理ページの表示は古い」といった不整合が起きます。
+> 更新時は **`package/` 全体を上書きしてください**。`main.lua`、`web.lua`、`control.html`、`font/*.bin` は連動して変更されることが多く、単一ファイルだけをコピーすると「デバイスのロジックは新しいのに管理ページの表示は古い」といった不整合が起きます。
 
 **ファームウェア要件**：Lua + LVGL Canvas（`lv_canvas_create` / `lv_font_load`）、`http.cubicserver.get`（天気プロキシ）、汎用の `http.get`（ニュース更新）、`app.on("imu", ...)`（傾きジェスチャ）、`controller`（HID Pad コントローラー）。これらは個別にフォールバックします：ニュースは `news_data.lua` の組み込みデータ、傾きはボタン操作のみ、`controller.on` が無ければ `controller.state()` のポーリング、`controller` 自体が無ければコントローラーは利用不可、となり他の機能には影響しません。ファームウェア機能の呼び出しはすべて検出と `pcall` で保護しているため、API が無くても起動時にクラッシュしません。
 
@@ -154,7 +154,7 @@ key は標準的なピンイン略記ではない点に注意してください�
 
 ### 取得スクリプト
 
-`fetch_news.py` は SSR ページ + JSON-LD のみを読み（ブラウザ不要）、Web 版の `news_data.js` とデバイス側オフライン用の `app/news_data.lua` を生成し、タイトルから結合装飾文字を除去し、新しい漢字が現れた場合はフォントを拡張します。
+`fetch_news.py` は SSR ページ + JSON-LD のみを読み（ブラウザ不要）、Web 版の `news_data.js` とデバイス側オフライン用の `package/news_data.lua` を生成し、タイトルから結合装飾文字を除去し、新しい漢字が現れた場合はフォントを拡張します。
 
 ```bash
 python fetch_news.py                          # news_city.json に記録された都市を使用
@@ -167,7 +167,7 @@ python fetch_news.py --city xx --name 某市     # 一覧に無い channelKey �
 
 ### フォント
 
-`gen_font.py` は `app/*.lua`、`control.html`、`cities.json`、ニュースデータに含まれる全ての中国語文字をスキャンし、8 / 10 / 12 / 16 / 28 の 5 段階の 2bpp サブセットフォントを一度に生成します（`lv_font_conv` とシステムの `Noto Sans SC Medium` が必要。パラメータは公式アプリと同じ）。合計約 250KB、約 870 グリフです。
+`gen_font.py` は `package/*.lua`、`control.html`、`cities.json`、ニュースデータに含まれる全ての中国語文字をスキャンし、8 / 10 / 12 / 16 / 28 の 5 段階の 2bpp サブセットフォントを一度に生成します（`lv_font_conv` とシステムの `Noto Sans SC Medium` が必要。パラメータは公式アプリと同じ）。合計約 250KB、約 870 グリフです。
 
 ```bash
 python gen_font.py

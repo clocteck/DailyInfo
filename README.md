@@ -17,12 +17,12 @@
 
 ## 安装
 
-把整个 `app/` 目录拷到设备 SD 卡 `/sd/apps/DailyInfo/`，保持目录结构：
+把整个 `package/` 目录拷到设备 SD 卡 `/sd/apps/DailyInfo/`，保持目录结构：
 
 ```
 /sd/apps/DailyInfo/
 ├── app.info              应用元数据（多语言名称 / 图标 / 版本）
-├── main.png              应用图标（64×64）
+├── main.png              应用图标（128×128）
 ├── main.lua              主程序：绘制、输入、生命周期
 ├── font/                 五档中文子集字库 8/10/12/16/28 + chars.txt
 ├── lunar.lua             农历算法（1900–2100，含公历 / 农历节日）
@@ -38,7 +38,7 @@
 
 设备扫描 `app.info` 识别应用（应用列表中显示为「每日简报」）。
 
-> 更新时请**整体覆盖 `app/`**：`main.lua`、`web.lua`、`control.html` 与 `font/*.bin` 经常联动改动，只拷单个文件容易出现设备逻辑与管理页提示不一致。
+> 更新时请**整体覆盖 `package/`**：`main.lua`、`web.lua`、`control.html` 与 `font/*.bin` 经常联动改动，只拷单个文件容易出现设备逻辑与管理页提示不一致。
 
 **固件要求**：Lua + LVGL Canvas（`lv_canvas_create` / `lv_font_load`）、`http.cubicserver.get`（天气代理）、通用 `http.get`（新闻刷新）、`app.on("imu", ...)`（倾斜手势）、`controller`（HID Pad 手柄）。这些能力缺失时逐级降级：新闻改用 `news_data.lua` 内嵌数据，倾斜退化为纯按键，手柄无 `controller.on` 时退回 `controller.state()` 轮询、完全没有 `controller` 时手柄不可用；其余功能不受影响。所有固件能力调用都做了探测与 `pcall` 保护，缺失 API 不会导致启动崩溃。
 
@@ -152,7 +152,7 @@
 
 ### 抓取脚本
 
-`fetch_news.py` 只读 SSR 页面 + JSON-LD（不依赖浏览器），生成网页版 `news_data.js` 与设备离线兜底 `app/news_data.lua`，清理标题里的组合装饰符，并在出现新汉字时按需扩充字库。
+`fetch_news.py` 只读 SSR 页面 + JSON-LD（不依赖浏览器），生成网页版 `news_data.js` 与设备离线兜底 `package/news_data.lua`，清理标题里的组合装饰符，并在出现新汉字时按需扩充字库。
 
 ```bash
 python fetch_news.py                       # 沿用 news_city.json 记住的城市
@@ -165,7 +165,7 @@ python fetch_news.py --city xx --name 某某  # 自定义未收录的 channelKey
 
 ### 字库
 
-`gen_font.py` 扫描 `app/*.lua`、`control.html`、`cities.json` 与新闻数据里的全部中文，一次生成 8 / 10 / 12 / 16 / 28 五档 2bpp 子集字库（依赖 `lv_font_conv` 与系统 `Noto Sans SC Medium` 字体，参数与官方一致），共约 250KB、约 870 字。
+`gen_font.py` 扫描 `package/*.lua`、`control.html`、`cities.json` 与新闻数据里的全部中文，一次生成 8 / 10 / 12 / 16 / 28 五档 2bpp 子集字库（依赖 `lv_font_conv` 与系统 `Noto Sans SC Medium` 字体，参数与官方一致），共约 250KB、约 870 字。
 
 ```bash
 python gen_font.py

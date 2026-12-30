@@ -19,7 +19,7 @@ A 320×240 daily dashboard for [HoloCubic](https://www.holocubic.com/api.html) (
 
 ## Installation
 
-Copy the whole `app/` directory to `/sd/apps/DailyInfo/` on the device SD card, keeping the structure:
+Copy the whole `package/` directory to `/sd/apps/DailyInfo/` on the device SD card, keeping the structure:
 
 ```
 /sd/apps/DailyInfo/
@@ -40,7 +40,7 @@ Copy the whole `app/` directory to `/sd/apps/DailyInfo/` on the device SD card, 
 
 The device scans `app.info` to recognize the app (shown as「每日简报」in the app list).
 
-> When updating, **replace the whole `app/` directory**: `main.lua`, `web.lua`, `control.html` and `font/*.bin` often change together. Copying only a single file can leave device logic and the management page out of sync.
+> When updating, **replace the whole `package/` directory**: `main.lua`, `web.lua`, `control.html` and `font/*.bin` often change together. Copying only a single file can leave device logic and the management page out of sync.
 
 **Firmware requirements**: Lua + LVGL Canvas (`lv_canvas_create` / `lv_font_load`), `http.cubicserver.get` (weather proxy), the generic `http.get` (news refresh), `app.on("imu", ...)` (tilt gestures) and `controller` (HID Pad). These capabilities degrade independently: news falls back to the embedded `news_data.lua`, tilt falls back to buttons, and the pad falls back to polling `controller.state()` when `controller.on` is absent (or is unavailable entirely without `controller`). All other features are unaffected. All firmware capability calls are probed and wrapped in `pcall`, so a missing API never crashes startup.
 
@@ -154,7 +154,7 @@ Routes use the official `httpd.dynamic(method, route, handler)`; a handler retur
 
 ### Fetch script
 
-`fetch_news.py` reads only the SSR page + JSON-LD (no browser needed), generates `news_data.js` for the web version and `app/news_data.lua` as the offline fallback, strips combining marks from titles, and extends the font when new Chinese characters appear.
+`fetch_news.py` reads only the SSR page + JSON-LD (no browser needed), generates `news_data.js` for the web version and `package/news_data.lua` as the offline fallback, strips combining marks from titles, and extends the font when new Chinese characters appear.
 
 ```bash
 python fetch_news.py                          # reuse the city stored in news_city.json
@@ -167,7 +167,7 @@ Everyday on-device display does not depend on the PC; the script serves the web 
 
 ### Fonts
 
-`gen_font.py` scans all Chinese characters in `app/*.lua`, `control.html`, `cities.json` and the news data, then generates five 2bpp subset fonts at 8 / 10 / 12 / 16 / 28 (requires `lv_font_conv` and the system `Noto Sans SC Medium` font, with the same parameters as the official apps) — roughly 250KB and about 870 glyphs in total.
+`gen_font.py` scans all Chinese characters in `package/*.lua`, `control.html`, `cities.json` and the news data, then generates five 2bpp subset fonts at 8 / 10 / 12 / 16 / 28 (requires `lv_font_conv` and the system `Noto Sans SC Medium` font, with the same parameters as the official apps) — roughly 250KB and about 870 glyphs in total.
 
 ```bash
 python gen_font.py

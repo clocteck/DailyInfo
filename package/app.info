@@ -1,3 +1,4 @@
+app_id = DailyInfo
 name = DailyInfo
 name_zh = 每日简报
 name_zh_cn = 每日简报
@@ -6,7 +7,8 @@ name_zh_hant = 每日簡報
 name_en = Daily Info
 author = 未语
 kind = app
-category = utility
+allow_webui = true
+category = tool
 catalog_scope = community
 entry = main.lua
 icon = main.png
